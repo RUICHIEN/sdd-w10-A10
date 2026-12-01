@@ -20,4 +20,40 @@ def test_get_item_not_found_returns_none(db):
 # ---------------- 第一輪：請從這裡開始加 ----------------
 
 
+# 測試查詢指定編號的物品
+def test_get_item_details(sample_db):
+    item = repository.get_item(sample_db, 2)
+    assert item["category"] == "水壺"
+    assert item["location"] == "餐廳"
+    assert item["status"] == "待認領"
+    assert item["claimer"] is None
+
+
+# 測試依照類別查詢
+def test_find_items_by_category(sample_db):
+    items = repository.find_items(sample_db, category="雨傘")
+    assert [it["id"] for it in items] == [1, 3]
+
+
+# 測試認領物品後的狀態
+def test_mark_claimed(sample_db):
+    assert repository.mark_claimed(sample_db, 1, "王小明") is True
+    item = repository.get_item(sample_db, 1)
+    assert item["status"] == "已認領"
+
+
+# 測試同時依類別和地點查詢
+@pytest.mark.parametrize("category, location, expected_ids", [
+    ("雨傘", "教室", [3]),
+    ("水壺", "圖書館", []),
+])
+def test_find_items_by_category_and_location(
+    sample_db, category, location, expected_ids
+):
+    items = repository.find_items(
+        sample_db, category=category, location=location
+    )
+    assert [it["id"] for it in items] == expected_ids
+
+
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
