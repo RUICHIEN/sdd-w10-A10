@@ -57,3 +57,52 @@ def test_find_items_by_category_and_location(
 
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+
+
+# P-R1：沒有物品的類別仍須出現在統計表
+def test_stats_includes_empty_category(sample_db):
+    rows = {
+        r["類別"]: r
+        for r in repository.category_stats(sample_db)
+    }
+    assert "鑰匙" in rows
+    assert rows["鑰匙"]["總件數"] == 0
+    assert rows["鑰匙"]["待認領"] == 0
+    assert rows["鑰匙"]["已認領"] == 0
+
+
+# P-R2：查詢時應排除已認領的物品
+def test_find_items_excludes_claimed(sample_db):
+    repository.mark_claimed(sample_db, 1, "王小明")
+    items = repository.find_items(sample_db, category="雨傘")
+    assert [it["id"] for it in items] == [3]
+
+
+# P-R3：同一件物品不能被認領兩次
+def test_mark_claimed_twice_fails(sample_db):
+    assert repository.mark_claimed(
+        sample_db, 1, "王小明"
+    ) is True
+    assert repository.mark_claimed(
+        sample_db, 1, "李小華"
+    ) is False
+    assert repository.get_item(sample_db, 1)["claimer"] == "王小明"
+
+
+# 額外測試：計算不同使用者的認領數量
+def test_count_claimed_by_person(sample_db):
+    repository.mark_claimed(sample_db, 1, "王小明")
+    assert repository.count_claimed_by(sample_db, "王小明") == 1
+    assert repository.count_claimed_by(sample_db, "李小華") == 0
+
+
+# 額外測試：統計雨傘的總件數與認領狀態
+def test_category_stats_after_claim(sample_db):
+    repository.mark_claimed(sample_db, 1, "王小明")
+    rows = {
+        r["類別"]: r
+        for r in repository.category_stats(sample_db)
+    }
+    assert rows["雨傘"]["總件數"] == 2
+    assert rows["雨傘"]["待認領"] == 1
+    assert rows["雨傘"]["已認領"] == 1
