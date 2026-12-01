@@ -43,3 +43,41 @@ def test_search_umbrella_in_sample_db(sample_db):
     assert len(result["data"]["items"]) == 2
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+@pytest.mark.parametrize("length, expected_ok", [
+    (50, True),
+    (51, False),
+    (100, False),
+])
+def test_report_found_description_length(db, length, expected_ok):
+    description = "藍" * length
+    result = service.report_found(db, "雨傘", "圖書館", description)
+    assert result["ok"] is expected_ok
+
+
+def test_claim_third_item_fails(db):
+    id1 = service.report_found(db, "雨傘", "圖書館")["data"]["id"]
+    id2 = service.report_found(db, "水壺", "餐廳")["data"]["id"]
+    id3 = service.report_found(db, "鑰匙", "教室")["data"]["id"]
+    assert service.claim(db, id1, "王小明")["ok"] is True
+    assert service.claim(db, id2, "王小明")["ok"] is True
+    assert service.claim(db, id3, "王小明")["ok"] is False
+
+    
+@pytest.mark.parametrize("claimer", ["", "   "])
+def test_claim_blank_claimer_fails(sample_db, claimer):
+    assert service.claim(sample_db, 1, claimer)["ok"] is False
+
+
+def test_claim_none_claimer_raises(sample_db):
+    with pytest.raises(AttributeError):
+        service.claim(sample_db, 1, None)
+
+def test_search_no_conditions_fails(sample_db):
+    result = service.search(sample_db, None, None)
+    assert result["ok"] is False
+
+def test_handle_message_search_by_location_finds_item_2(sample_db, fake_ai):
+    ask = fake_ai({"有人在餐廳撿到東西嗎": "查詢|未知|餐廳"})
+    result = service.handle_message(sample_db, "有人在餐廳撿到東西嗎", "", ask)
+    assert result["ok"] is True
+    assert any(item["id"] == 2 for item in result["data"]["items"])
