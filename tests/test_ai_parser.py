@@ -41,3 +41,32 @@ def test_parse_reply_r1(reply, user_text, expected_action, expected_category, ex
     assert res["item_id"] == expected_id
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+@pytest.mark.parametrize("reply, user_text, expected_action, expected_category, expected_location, expected_id", [
+    # 1. 兩位數編號與國字編號（國字不支援應為 None）
+    ("認領|雨傘|圖書館", "我要認領12號", "認領", "雨傘", "圖書館", 12),
+    ("認領|雨傘|圖書館", "我要認領三號", "認領", "雨傘", "圖書館", None),
+    # 2. 安全網：AI 回覆裡亂塞數字，原話沒數字時，item_id 必須是 None（不採信 AI 的數字）
+    ("認領|雨傘|圖書館|99", "我要認領雨傘", "認領", "雨傘", "圖書館", None),
+    # 3. AI 少回一欄（只回 查詢|耳機）時，地點應補成「未知」
+    ("查詢|耳機", "有人撿到耳機嗎", "查詢", "耳機", "未知", None),
+    # 4. 類別欄出現兩個類別（雨傘水壺），應取最早出現的「雨傘」
+    ("查詢|雨傘水壺|教室", "找東西", "查詢", "雨傘", "教室", None),
+])
+def test_parse_reply_r2_edge_cases(reply, user_text, expected_action, expected_category, expected_location, expected_id):
+    res = ai_parser.parse_reply(reply, user_text)
+    assert res["action"] == expected_action
+    assert res["category"] == expected_category
+    assert res["location"] == expected_location
+    assert res["item_id"] == expected_id
+
+
+@pytest.mark.parametrize("user_text, expected_reply", [
+    # 關鍵字順序檢查：「有人撿到」必須判為「查詢」，不能被「撿到」誤判成「登記」
+    ("有人撿到學生證嗎", "查詢|學生證|未知"),
+    ("我在操場撿到一個水壺", "登記|水壺|操場"),
+    ("我要認領1號鑰匙", "認領|鑰匙|未知"),
+    ("今天天氣真好", "未知|未知|未知"),
+])
+def test_make_keyword_ask_r2(user_text, expected_reply):
+    ask = ai_parser.make_keyword_ask()
+    assert ask(user_text) == expected_reply
