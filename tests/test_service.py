@@ -42,6 +42,26 @@ def test_search_umbrella_in_sample_db(sample_db):
     assert result["ok"] is True
     assert len(result["data"]["items"]) == 2
 
+
+# 查詢沒有登記過的物品
+def test_search_no_matching_items(sample_db):
+    result = service.search(sample_db, "耳機", None)
+    assert result["ok"] is True
+    assert result["data"]["items"] == []
+
+
+# 依地點查詢物品
+def test_search_by_location(sample_db):
+    result = service.search(sample_db, None, "餐廳")
+    assert result["ok"] is True
+    assert [it["id"] for it in result["data"]["items"]] == [2]
+
+
+# 已認領的物品不能再次認領
+def test_claim_already_claimed_item(sample_db):
+    assert service.claim(sample_db, 1, "王小明")["ok"] is True
+    assert service.claim(sample_db, 1, "李小華")["ok"] is False
+
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
 @pytest.mark.parametrize("length, expected_ok", [
     (50, True),
