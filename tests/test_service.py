@@ -68,9 +68,8 @@ def test_claim_blank_claimer_fails(sample_db, claimer):
     assert service.claim(sample_db, 1, claimer)["ok"] is False
 
 
-def test_claim_none_claimer_raises(sample_db):
-    with pytest.raises(AttributeError):
-        service.claim(sample_db, 1, None)
+def test_claim_none_claimer_fails(sample_db):
+    assert service.claim(sample_db, 1, None)["ok"] is False
 
 def test_search_no_conditions_fails(sample_db):
     result = service.search(sample_db, None, None)
