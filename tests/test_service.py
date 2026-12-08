@@ -114,4 +114,4 @@ def test_w12_count_waiting(sample_db):
 def test_w12_count_waiting_after_claims(sample_db, claim_ids, expected):
     for item_id in claim_ids:
         service.claim(sample_db, item_id, "⼩明")
-        assert service.count_waiting(sample_db) == expected
+    assert service.count_waiting(sample_db) == expected
