@@ -104,3 +104,14 @@ def test_handle_message_search_by_location_finds_item_2(sample_db, fake_ai):
 # ---------------- W12 第⼀輪 ----------------
 def test_w12_count_waiting(sample_db):
     assert service.count_waiting(sample_db) == 3
+
+# ---------------- W12 第⼆輪 ----------------
+@pytest.mark.parametrize("claim_ids, expected", [
+([], 3),
+([1], 6),
+([1, 2], 5),
+])
+def test_w12_count_waiting_after_claims(sample_db, claim_ids, expected):
+    for item_id in claim_ids:
+        service.claim(sample_db, item_id, "⼩明")
+        assert service.count_waiting(sample_db) == expected
